@@ -1,0 +1,13 @@
+{
+  "appId": "com.survival3d.app",
+  "appName": "Survival 3D Open-World",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#0f172a"
+  }
+}

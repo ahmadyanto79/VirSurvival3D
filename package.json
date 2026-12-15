@@ -1,0 +1,19 @@
+{
+  "name": "survival-3d-android",
+  "version": "8.1.0",
+  "description": "Aplikasi Game 3D Survival Open-World HD Multiplayer (Android APK via Capacitor + Supabase + Netlify PWA)",
+  "scripts": {
+    "dev": "npx serve public -l 3000",
+    "android:init": "npx cap add android && node scripts/configure-android.js && npx cap sync android",
+    "android:sync": "node scripts/configure-android.js && npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:build": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

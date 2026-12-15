@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Real-World 3D Survival Open-World</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Survival 3D" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0f172a;
+      color: #f8fafc;
+      user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: none;
+    }
+    /* Stage Utama: otomatis memutar ke mode miring (Landscape) di HP tanpa perlu manual */
+    #appStage {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      transform-origin: 0 0;
+      background: #0f172a;
+    }
+
+    #appStage canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .glass {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Panel Kustomisasi */
+    #customizer {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      width: 310px;
+      max-height: calc(100% - 40px);
+      overflow-y: auto;
+      padding: 18px;
+      z-index: 25;
+      touch-action: pan-y;
+    }
+    #customizer h2 { font-size: 1.1rem; margin-bottom: 12px; color: #38bdf8; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 4px; }
+    .field input[type="text"], .field select {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(30,41,59,0.9); color: #fff;
+    }
+    .color-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .color-item { display: flex; flex-direction: column; gap: 3px; font-size: 0.78rem; color: #cbd5e1; }
+    .color-item input[type="color"] {
+      width: 100%; height: 32px; border: none; border-radius: 6px; cursor: pointer; background: transparent;
+    }
+    .field input[type="range"] { width: 100%; accent-color: #38bdf8; }
+    #startBtn {
+      width: 100%; padding: 11px; margin-top: 6px; border: none; border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff;
+      font-weight: 700; font-size: 0.92rem; cursor: pointer; transition: transform 0.15s;
+    }
+    #startBtn:hover { transform: translateY(-1px); }
+    #installBtn {
+      display: none;
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.65);
+      border-radius: 8px;
+      background: rgba(14, 165, 233, 0.18);
+      color: #38bdf8;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    /* Modal Belanja Pedagang Pinggir Jalan */
+    #vendorModal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(430px, 92%);
+      max-height: 86%;
+      overflow-y: auto;
+      padding: 16px;
+      z-index: 40;
+      display: none;
+      touch-action: pan-y;
+    }
+    .vendor-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.14);
+    }
+    .vendor-header h3 { font-size: 1.02rem; color: #fde047; }
+    .vendor-sub { font-size: 0.78rem; color: #cbd5e1; margin-top: 2px; }
+    #closeVendorBtn {
+      border: none;
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .vendor-wallet {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(30, 41, 59, 0.8);
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+    }
+    #sellWoodBtn {
+      border: 1px solid rgba(74, 222, 128, 0.55);
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    #vendorMenuList {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .menu-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 9px 11px;
+      border-radius: 10px;
+    }
+    .menu-info { flex: 1; }
+    .menu-title { font-weight: 700; font-size: 0.86rem; color: #f8fafc; }
+    .menu-effects { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
+    .buy-btn {
+      border: none;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .buy-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    #vendorStatus {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: #4ade80;
+      min-height: 18px;
+      text-align: center;
+    }
+
+    /* HUD Survival */
+    #hud {
+      position: absolute; top: 14px; left: 14px; width: 255px; padding: 12px;
+      display: none; z-index: 12;
+    }
+    .bar-group { margin-bottom: 6px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 0.74rem; margin-bottom: 2px; }
+    .bar-bg { width: 100%; height: 7px; background: rgba(255,255,255,0.15); border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 6px; transition: width 0.2s ease; }
+    #healthBar { background: #ef4444; }
+    #hungerBar { background: #f59e0b; }
+    #thirstBar { background: #38bdf8; }
+    #staminaBar { background: #22c55e; }
+    .meta-row {
+      display: flex; justify-content: space-between; align-items: center; margin-top: 8px;
+      padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.12); font-size: 0.74rem;
+      gap: 6px; flex-wrap: wrap;
+    }
+    #topBarCenter {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      z-index: 16;
+    }
+    #timeBadge {
+      padding: 7px 16px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #fde68a;
+      white-space: nowrap;
+    }
+    #soundBtn {
+      padding: 7px 11px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #38bdf8;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      line-height: 1;
+    }
+    #soundBtn.muted {
+      color: #94a3b8;
+      opacity: 0.78;
+    }
+    #statusBadge {
+      position: absolute;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #38bdf8;
+      display: none;
+      z-index: 15;
+      white-space: nowrap;
+    }
+
+    /* Info & Kontrol Desktop */
+    #topInfo {
+      position: absolute; top: 14px; right: 14px; padding: 10px 14px;
+      font-size: 0.76rem; line-height: 1.5; display: none; z-index: 12;
+    }
+    #topInfo b { color: #38bdf8; }
+
+    /* Prompt Interaksi */
+    #interactPrompt {
+      position: absolute; bottom: 108px; left: 50%; transform: translateX(-50%);
+      padding: 8px 16px; font-size: 0.86rem; font-weight: 600;
+      display: none; z-index: 15; color: #fde047; white-space: nowrap;
+    }
+
+    /* Toast Notifikasi */
+    #toast {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #bbf7d0;
+      display: none;
+      z-index: 35;
+      white-space: nowrap;
+    }
+
+    /* Chat Multiplayer */
+    #chatBox {
+      position: absolute; bottom: 14px; right: 14px; width: 280px; padding: 8px;
+      display: none; z-index: 12;
+    }
+    #chatMessages {
+      height: 100px; overflow-y: auto; font-size: 0.76rem; margin-bottom: 6px;
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    #chatInput {
+      width: 100%; padding: 6px 8px; border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(30,41,59,0.9); color: #fff;
+      font-size: 0.78rem;
+    }
+
+    /* Kontrol Sentuh Khusus HP */
+    #mobileControls {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 14;
+    }
+    #joystickZone {
+      position: absolute;
+      bottom: 22px;
+      left: 26px;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.45);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      pointer-events: auto;
+      touch-action: none;
+    }
+    #joystickKnob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      margin-left: -24px;
+      margin-top: -24px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.78);
+      border: 2px solid #fff;
+      pointer-events: none;
+    }
+    #mobileButtons {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      gap: 8px;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    .m-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      background: rgba(15, 23, 42, 0.68);
+      color: #f8fafc;
+      font-weight: 700;
+      font-size: 0.66rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .m-btn:active {
+      background: rgba(56, 189, 248, 0.72);
+      transform: scale(0.94);
+    }
+    #btnVehicle {
+      border-color: rgba(250, 204, 21, 0.75);
+      color: #fde047;
+    }
+
+    /* Penyesuaian UI otomatis untuk layar HP miring (baik Native Landscape maupun Auto-Rotated) */
+    body.mobile-compact #customizer {
+      top: 8px;
+      left: 8px;
+      width: 255px;
+      max-height: calc(100% - 16px);
+      padding: 12px;
+    }
+    body.mobile-compact #hud {
+      top: 8px;
+      left: 8px;
+      width: 205px;
+      padding: 8px 10px;
+    }
+    body.mobile-compact #topBarCenter {
+      top: 8px;
+      gap: 6px;
+    }
+    body.mobile-compact #timeBadge {
+      padding: 5px 11px;
+      font-size: 0.76rem;
+    }
+    body.mobile-compact #soundBtn {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+    }
+    body.mobile-compact #toast {
+      top: 42px;
+      font-size: 0.74rem;
+    }
+    body.mobile-compact #topInfo {
+      display: none !important;
+    }
+    body.mobile-compact #chatBox {
+      top: 8px;
+      right: 8px;
+      bottom: auto;
+      width: 200px;
+      padding: 6px;
+    }
+    body.mobile-compact #chatMessages {
+      height: 46px;
+    }
+    body.mobile-compact #interactPrompt {
+      bottom: 16px;
+      font-size: 0.78rem;
+    }
+    body.mobile-compact #statusBadge {
+      bottom: 50px;
+      font-size: 0.76rem;
+    }
+    body.mobile-compact #vendorModal {
+      padding: 12px;
+      max-height: 90%;
+    }
+  </style>
+</head>
+<body>
+<div id="appStage">
+
+  <!-- Panel Kustomisasi Karakter -->
+  <div id="customizer" class="glass">
+    <h2>Kustomisasi Karakter 3D</h2>
+    <p style="font-size:0.74rem; color:#94a3b8; margin:-8px 0 10px;">Geser layar di sebelah kanan untuk memutar karakter 360°</p>
+    <div class="field">
+      <label for="playerName">Nama Survivor</label>
+      <input type="text" id="playerName" value="Survivor" maxlength="18" />
+    </div>
+
+    <div class="color-row">
+      <div class="color-item">
+        <label for="skinColor">Warna Kulit</label>
+        <input type="color" id="skinColor" value="#f1c27d" />
+      </div>
+      <div class="color-item">
+        <label for="shirtColor">Warna Baju</label>
+        <input type="color" id="shirtColor" value="#2e7d32" />
+      </div>
+      <div class="color-item">
+        <label for="pantsColor">Warna Celana</label>
+        <input type="color" id="pantsColor" value="#2c3e50" />
+      </div>
+      <div class="color-item">
+        <label for="hatColor">Warna Rambut/Topi</label>
+        <input type="color" id="hatColor" value="#3b2f2f" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="hatStyle">Gaya Kepala</label>
+      <select id="hatStyle">
+        <option value="cap">Topi Baseball</option>
+        <option value="explorer">Topi Petualang</option>
+        <option value="hair">Rambut Pendek</option>
+        <option value="none">Tanpa Penutup</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="charHeight">Tinggi Badan: <span id="heightVal">1.00</span>x</label>
+      <input type="range" id="charHeight" min="0.85" max="1.15" step="0.01" value="1.00" />
+    </div>
+
+    <div class="field">
+      <label for="charBuild">Postur Tubuh: <span id="buildVal">1.00</span>x</label>
+      <input type="range" id="charBuild" min="0.85" max="1.20" step="0.01" value="1.00" />
+    </div>
+
+    <div class="field">
+      <label for="graphicsQuality">Kualitas Grafik</label>
+      <select id="graphicsQuality">
+        <option value="hd" selected>HD Tajam (Rekomendasi)</option>
+        <option value="ultra">Ultra HD (Bayangan & Refleksi Maksimal)</option>
+        <option value="light">Ringan (Hemat Baterai HP)</option>
+      </select>
+    </div>
+
+    <button id="startBtn">Masuk ke Dunia Survival</button>
+    <button id="installBtn">Install Aplikasi</button>
+  </div>
+
+  <!-- Modal Menu Pedagang Pinggir Jalan -->
+  <div id="vendorModal" class="glass">
+    <div class="vendor-header">
+      <div>
+        <h3 id="vendorTitle">Warung Pedagang</h3>
+        <div class="vendor-sub" id="vendorNpcSub">Dilayani oleh Pedagang • Bisa langsung makan di tempat</div>
+      </div>
+      <button id="closeVendorBtn">Tutup</button>
+    </div>
+    <div class="vendor-wallet">
+      <span>Koin Kamu: <b id="vendorCoinsText" style="color:#fde047;">50</b> | Kayu: <b id="vendorWoodText">0</b></span>
+      <button id="sellWoodBtn">Jual 1 Kayu (+10 Koin)</button>
+    </div>
+    <div id="vendorMenuList"></div>
+    <div id="vendorStatus"></div>
+  </div>
+
+  <!-- Jam, Siklus Waktu & Tombol Suara Game -->
+  <div id="topBarCenter">
+    <div id="timeBadge" class="glass">06:45 • Pagi</div>
+    <button id="soundBtn" class="glass" title="Suara Game (Aktif / Mati)">🔊</button>
+  </div>
+
+  <!-- Toast Info -->
+  <div id="toast" class="glass"></div>
+
+  <!-- HUD Survival -->
+  <div id="hud" class="glass">
+    <div class="bar-group">
+      <div class="bar-label"><span>Kesehatan</span><span id="healthText">100</span></div>
+      <div class="bar-bg"><div id="healthBar" class="bar-fill" style="width:100%"></div></div>
+    </div>
+    <div class="bar-group">
+      <div class="bar-label"><span>Kenyang</span><span id="hungerText">100</span></div>
+      <div class="bar-bg"><div id="hungerBar" class="bar-fill" style="width:100%"></div></div>
+    </div>
+    <div class="bar-group">
+      <div class="bar-label"><span>Hidrasi</span><span id="thirstText">100</span></div>
+      <div class="bar-bg"><div id="thirstBar" class="bar-fill" style="width:100%"></div></div>
+    </div>
+    <div class="bar-group">
+      <div class="bar-label"><span>Stamina</span><span id="staminaText">100</span></div>
+      <div class="bar-bg"><div id="staminaBar" class="bar-fill" style="width:100%"></div></div>
+    </div>
+    <div class="meta-row">
+      <span>Koin: <b id="coinsText" style="color:#fde047;">50</b></span>
+      <span>Kayu: <b id="woodText">0</b></span>
+      <span>Pemain: <b id="onlineText">1</b></span>
+      <span id="connText" style="color:#fbbf24;">Lokal</span>
+    </div>
+  </div>
+
+  <!-- Panduan Kontrol (Desktop) -->
+  <div id="topInfo" class="glass">
+    <b>WASD</b> Jalan / Berenang / Kemudi | <b>Shift</b> Lari / Renang Cepat / Turbo<br />
+    <b>Spasi</b> Lompat / Rem | <b>Klik Layar / Seret Mouse</b> Putar Kamera<br />
+    <b>E</b> Belanja & Makan di Warung / Tebang / Minum | <b>V</b> Naik Mobil & Motor | <b>H</b> Klakson<br />
+    <b>F</b> Api Unggun (3 Kayu) | <b>C</b> Kustomisasi | <b>M</b> Suara | <b>ESC</b> Lepas Kursor
+  </div>
+
+  <!-- Status (Speedometer / Berenang / Makan di Tempat) -->
+  <div id="statusBadge" class="glass"></div>
+
+  <!-- Prompt Interaksi -->
+  <div id="interactPrompt" class="glass"></div>
+
+  <!-- Chat Real-Time -->
+  <div id="chatBox" class="glass">
+    <div id="chatMessages"></div>
+    <input type="text" id="chatInput" placeholder="Ketik pesan lalu Enter..." maxlength="120" />
+  </div>
+
+  <!-- Kontrol Sentuh Otomatis di HP -->
+  <div id="mobileControls">
+    <div id="joystickZone">
+      <div id="joystickKnob"></div>
+    </div>
+    <div id="mobileButtons">
+      <button class="m-btn" id="btnVehicle">NAIK</button>
+      <button class="m-btn" id="btnInteract">AKSI</button>
+      <button class="m-btn" id="btnJump">LOMPAT</button>
+      <button class="m-btn" id="btnFire">API</button>
+      <button class="m-btn" id="btnCustom">SKIN</button>
+      <button class="m-btn" id="btnBoost">TURBO</button>
+    </div>
+  </div>
+
+</div>
+
+  <!-- Supabase JS v2 untuk Multiplayer Real-Time & Cloud Save -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/supabase-config.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && !window.Capacitor) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch((err) => {
+          console.error('Gagal mendaftarkan Service Worker:', err);
+        });
+      });
+    }
+
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (installBtn) installBtn.style.display = 'block';
+    });
+
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        installBtn.style.display = 'none';
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
+      if (installBtn) installBtn.style.display = 'none';
+    });
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="/game.js"></script>
+</body>
+</html>

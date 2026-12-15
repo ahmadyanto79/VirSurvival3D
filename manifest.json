@@ -1,0 +1,31 @@
+{
+  "name": "Real-World 3D Survival Open-World",
+  "short_name": "Survival 3D",
+  "description": "Game 3D survival dunia terbuka multiplayer real-time: karakter 3D diperbaiki total, berenang di air, pedagang pinggir jalan & makan di tempat, rumah, jalanan, mobil, motor, dan siklus pagi-siang-sore-malam.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
