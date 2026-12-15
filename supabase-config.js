@@ -3,7 +3,7 @@
 // Cara ambil: Buka Dashboard Supabase -> Project Settings -> API
 // =====================================================================
 window.SUPABASE_CONFIG = {
-  url: 'https://GANTI-PROJECT-ID-KAMU.supabase.co',
-  anonKey: 'GANTI-DENGAN-ANON-KEY-SUPABASE-KAMU',
+  url: 'https://wjeyjpectqbalblhpkhg.supabase.co',
+  anonKey: 'sb_publishable_DLSQs6bmIq5LXBPRD1_z8A_uSNX6n0O',
   roomName: 'survival-3d-global'
 };
